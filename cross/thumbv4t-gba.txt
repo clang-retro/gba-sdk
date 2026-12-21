@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# Meson cross file: picolibc for the Game Boy Advance (ARM7TDMI, ARMv4T).
+# The library is Thumb code. ARM code in IWRAM calls it through the
+# ARMv4T interworking stubs that ld.lld makes.
+[binaries]
+c = ['clang', '--target=armv4t-none-eabi', '-mcpu=arm7tdmi', '-mthumb', '-mfloat-abi=soft', '-nostdlib']
+cpp = ['clang++', '--target=armv4t-none-eabi', '-mcpu=arm7tdmi', '-mthumb', '-mfloat-abi=soft', '-nostdlib']
+ar = 'llvm-ar'
+as = 'clang'
+nm = 'llvm-nm'
+strip = 'llvm-strip'
+
+[host_machine]
+system = 'none'
+cpu_family = 'arm'
+cpu = 'arm7tdmi'
+endian = 'little'
+
+[properties]
+c_args = ['-ffunction-sections', '-fdata-sections', '-Wno-unsupported-floating-point-opt', '-fno-short-enums']
+c_link_args = ['-fuse-ld=lld', '-Wno-unused-command-line-argument']
+skip_sanity_check = true

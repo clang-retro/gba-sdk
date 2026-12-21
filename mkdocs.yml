@@ -1,0 +1,34 @@
+# The documentation site: https://clang-retro.github.io/gba-sdk/
+# Build it with `pip install -r .docs/requirements.txt` and `mkdocs serve`.
+INHERIT: .docs/base.yml
+site_name: GBA SDK
+site_description: Game Boy Advance programs with clang
+site_url: https://clang-retro.github.io/gba-sdk/
+repo_url: https://github.com/clang-retro/gba-sdk
+repo_name: clang-retro/gba-sdk
+edit_uri: ""
+hooks:
+  - .docs/hooks.py
+
+extra:
+  retro:
+    doxygen: .docs/Doxyfile
+    github: clang-retro/gba-sdk
+    branch: main
+    pages:
+      README.md: index.md
+      CONTRIBUTING.md: contributing.md
+
+nav:
+  - "Home": index.md
+  - "Using the SDK": using.md
+  - "Memory and sections": memory.md
+  - "The hardware library": libgba.md
+  - "Making a ROM": rom.md
+  - "Tests and mGBA": testing.md
+  - "Building the sysroot": building.md
+  - "Not there yet": status.md
+  - "Contributing": contributing.md
+  - "License": license.md
+  - API reference: api/index.html
+  - "All clang-retro projects": https://clang-retro.github.io/
