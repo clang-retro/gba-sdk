@@ -4,6 +4,9 @@
  *
  * The BIOS functions of gba/bios.h. Each one is a Thumb function that
  * calls the BIOS with "swi": the arguments are already in r0 to r3.
+ *
+ * The symbols are weak. devkitPro libgba has functions with the same
+ * names; when a program links it, its functions replace these.
  */
 	.syntax unified
 	.thumb
@@ -11,7 +14,7 @@
 /* SWI name, number: a Thumb function that calls BIOS function number. */
 .macro SWI name, num
 	.section .text.\name, "ax", %progbits
-	.global \name
+	.weak \name
 	.type \name, %function
 	.thumb_func
 	.balign 2
@@ -49,7 +52,7 @@ SWI MultiBoot, 0x25
 
 /* DivMod: Div gives the remainder in r1. */
 	.section .text.DivMod, "ax", %progbits
-	.global DivMod
+	.weak DivMod
 	.type DivMod, %function
 	.thumb_func
 	.balign 2

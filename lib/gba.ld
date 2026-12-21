@@ -78,7 +78,7 @@ SECTIONS {
   /* IWRAM: code and data that the start code copies from ROM. */
   .iwram : ALIGN(4) {
     __iwram_start = .;
-    *(.iwram .iwram.* .iwram_code)
+    *(.iwram .iwram.* .iwram_code .iwram_data .iwram_data.*)
     . = ALIGN(4);
     __iwram_end = .;
   } > iwram AT > rom
@@ -103,7 +103,7 @@ SECTIONS {
   /* EWRAM: code and data that the start code copies from ROM. */
   .ewram : ALIGN(4) {
     __ewram_start = .;
-    *(.ewram .ewram.*)
+    *(.ewram .ewram.* .ewram_data .ewram_data.*)
     . = ALIGN(4);
     __ewram_end = .;
   } > ewram AT > rom
