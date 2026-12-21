@@ -10,7 +10,8 @@ library ([picolibc](https://github.com/clang-retro/picolibc)), C++26
 with libc++, and a tool that makes the ROM. The tests run in mGBA. We
 wrote all of the files, and you can redistribute all of them. The SDK
 has no Nintendo files: the ROM tool reads the header logo from a file
-that you supply.
+that you supply. Programs for devkitPro libgba also compile with the
+SDK.
 
 ## Quick start
 
@@ -28,6 +29,7 @@ mgba hello.gba
 - [Using the SDK](docs/using.md)
 - [Memory and sections](docs/memory.md)
 - [The hardware library](docs/libgba.md)
+- [devkitPro libgba](docs/devkitpro-libgba.md)
 - [Making a ROM](docs/rom.md)
 - [Tests and mGBA](docs/testing.md)
 - [Building the sysroot](docs/building.md)

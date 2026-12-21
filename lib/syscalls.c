@@ -55,6 +55,10 @@ static void log_write(int fd, const char *buf, size_t len)
   }
 }
 
+/** A console of another library (the devkitPro libgba console) that
+ * takes stdout and stderr in place of the SDK console, or NULL. */
+ssize_t (*__gba_stdout_hook)(const char *buf, size_t len);
+
 /** Write to the console and the debug log. */
 ssize_t write(int fd, const void *buf, size_t len)
 {
@@ -62,7 +66,9 @@ ssize_t write(int fd, const void *buf, size_t len)
     errno = EBADF;
     return -1;
   }
-  if (console_active())
+  if (__gba_stdout_hook)
+    __gba_stdout_hook(buf, len);
+  else if (console_active())
     console_write(buf, len);
   log_write(fd, buf, len);
   return (ssize_t)len;

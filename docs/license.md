@@ -14,6 +14,13 @@ The sysroot also has picolibc (BSD licenses, in
 (the license of LLVM, in `share/licenses/compiler-rt-LICENSE` and
 `share/licenses/libcxx-LICENSE`).
 
+`build-libgba.sh` adds devkitPro libgba. It is under the GNU Library
+General Public License version 2 with exceptions (in
+`share/licenses/libgba-license.txt`): you can link it statically into a
+program without the source code of the program, but the program must
+say that it uses libgba. The repository has only our patch to it
+(`patches/libgba.patch`), under the same license as libgba.
+
 The console font comes from the X11 `5x8` font, which is in the public
 domain.
 

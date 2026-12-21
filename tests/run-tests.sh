@@ -6,8 +6,10 @@
 # with its replacement BIOS. No Nintendo file is used.
 #
 #   CC=.../bin/clang CFG=.../bin/gba.cfg MGBA_RUN=.../mgba-run \
-#     tests/run-tests.sh [OUT]
+#     [CFG_LIBGBA=.../bin/gba-libgba.cfg] tests/run-tests.sh [OUT]
 #
+# With CFG_LIBGBA, the script also tests devkitPro libgba
+# (build-libgba.sh).
 # clang++ must be next to CC. OUT (default ./tests-out) gets the ROMs,
 # their output and the screenshots.
 set -e
@@ -20,6 +22,9 @@ mkdir -p "$out"
 gbafix="python3 $here/tools/gbafix.py"
 fail=0
 
+# The SDK headers of the source tree; empty for libgba programs.
+inc="-I$here/include"
+
 ok() { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fail=1; }
 
@@ -28,7 +33,7 @@ build() {
   name=$1 src=$2
   shift 2
   case $src in *.cpp) cc="$CC++" ;; *) cc=$CC ;; esac
-  if $cc --config="$CFG" -Wall -Werror -I"$here/include" "$@" "$src" \
+  if $cc --config="$CFG" -Wall -Werror $inc "$@" "$src" \
       -o "$out/$name.elf" >"$out/$name.build.log" 2>&1 &&
     $gbafix "$out/$name.elf" -o "$out/$name.gba" -t "$name" >>"$out/$name.build.log" 2>&1; then
     ok "build $name"
@@ -77,6 +82,20 @@ for opt in O2 Os; do
   build "cxx26-$opt" "$here/examples/cxx26.cpp" "-$opt" -std=c++26
   run "cxx26-$opt" '^PASS$'
 done
+if [ -n "$CFG_LIBGBA" ]; then
+  # libgba: build with gba-libgba.cfg. At frame 100 the text is on the
+  # screen; A at frame 120 stops the program.
+  CFG_SDK=$CFG CFG=$CFG_LIBGBA inc=
+  build libgba-demo "$here/examples/libgba-demo.c" -O2
+  CFG=$CFG_SDK inc="-I$here/include"
+  run libgba-demo "A pressed" -k 120:1 -k 122:0 -S 100 -s "$out/libgba-demo.png"
+  if python3 "$here/tests/check-pixels.py" "$out/libgba-demo.png" \
+      12,16=ffffff 239,159=396ba5; then
+    ok "libgba console pixels"
+  else
+    bad "libgba console pixels"
+  fi
+fi
 build bench "$here/tests/bench.c" -O2
 run bench "bench done"
 [ -f "$out/bench.log" ] && cat "$out/bench.log"

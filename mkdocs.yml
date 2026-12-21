@@ -24,6 +24,7 @@ nav:
   - "Using the SDK": using.md
   - "Memory and sections": memory.md
   - "The hardware library": libgba.md
+  - "devkitPro libgba": devkitpro-libgba.md
   - "Making a ROM": rom.md
   - "Tests and mGBA": testing.md
   - "Building the sysroot": building.md

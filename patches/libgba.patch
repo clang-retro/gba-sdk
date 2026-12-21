@@ -1,0 +1,200 @@
+clang-retro GBA SDK changes to devkitPro libgba (LGPL, see
+libgba_license.txt). tools/build-libgba.sh applies this patch.
+
+- Div.s, DivArm.s, Reset.s, mappy_print.c: "movs"/"ands" for the
+  clang assembler (unified syntax); the same machine code as before.
+- console.c: picolibc has no newlib devoptab and no siscanf. The console
+  takes stdout and stderr through __gba_stdout_hook of the SDK. stdout
+  keeps its buffer, so that an escape sequence comes in one write().
+- disc_io.h: include stddef.h for NULL.
+
+diff --git a/include/disc_io.h b/include/disc_io.h
+index 09d20a9..c9449c4 100755
+--- a/include/disc_io.h
++++ b/include/disc_io.h
+@@ -31,6 +31,7 @@
+ #define GBA_DISC_IO_INCLUDE
+ 
+ #include "gba_types.h"
++#include <stddef.h>
+ #include <stdint.h>
+ #include <sys/types.h>
+ 
+diff --git a/src/Div.s b/src/Div.s
+index 7ea4e73..965712e 100644
+--- a/src/Div.s
++++ b/src/Div.s
+@@ -43,7 +43,7 @@ Div:
+ DivMod:
+ @---------------------------------------------------------------------------------
+ 	swi	6
+-	mov	r0, r1
++	movs	r0, r1
+ 	bx	lr
+ 
+ @---------------------------------------------------------------------------------
+@@ -53,6 +53,6 @@ DivMod:
+ DivAbs:
+ @---------------------------------------------------------------------------------
+ 	swi	6
+-	mov	r0, r3
++	movs	r0, r3
+ 	bx	lr
+ 
+diff --git a/src/DivArm.s b/src/DivArm.s
+index a64c24a..8219d47 100644
+--- a/src/DivArm.s
++++ b/src/DivArm.s
+@@ -39,12 +39,12 @@ DivArm:
+ 	.thumb_func
+ DivArmMod:
+ 	swi	7
+-	mov	r0, r1
++	movs	r0, r1
+ 	bx	lr
+ 
+ 	.global	DivArmAbs
+ 	.thumb_func
+ DivArmAbs:
+ 	swi	7
+-	mov	r0, r3
++	movs	r0, r3
+ 	bx	lr
+diff --git a/src/Reset.s b/src/Reset.s
+index ef33063..a16f35b 100644
+--- a/src/Reset.s
++++ b/src/Reset.s
+@@ -39,7 +39,7 @@ SoftReset:
+ 	ldr		r3, =0x03007FFA		@ restart flag
+ 	strb	r0,[r3, #0]
+ 	ldr		r3, =0x04000208		@ REG_IME
+-	mov		r2, #0
++	movs		r2, #0
+ 	strb	r2, [r3, #0]
+ 	ldr		r1, =0x03007f00
+ 	mov		sp, r1
+diff --git a/src/console.c b/src/console.c
+index efce976..c74ba0c 100644
+--- a/src/console.c
++++ b/src/console.c
+@@ -21,7 +21,12 @@
+ 
+ */
+ 
+-#include <sys/iosupport.h>
++/* clang-retro GBA SDK: picolibc has no devoptab. write() of the SDK
++ * gives stdout and stderr to __gba_stdout_hook when it is set. */
++#include <stdbool.h>
++#include <sys/types.h>
++struct _reent;
++extern ssize_t (*__gba_stdout_hook)(const char *ptr, size_t len);
+ #include <gba_video.h>
+ #include <gba_systemcalls.h>
+ #include <gba_console.h>
+@@ -115,30 +120,30 @@ ssize_t con_write(struct _reent *r,void *fileStruct ,const char *ptr,size_t len)
+ 				int parameter;
+ 				switch (chr) {
+ 					case 'H':
+-						siscanf(escapeseq,"[%d;%dH", &consoleY, &consoleX);
++						sscanf(escapeseq,"[%d;%dH", &consoleY, &consoleX);
+ 						escaping = false;
+ 						break;
+ 					case 'f':
+-						siscanf(escapeseq,"[%d;%df", &consoleY, &consoleX);
++						sscanf(escapeseq,"[%d;%df", &consoleY, &consoleX);
+ 						escaping = false;
+ 						break;
+ 					case 'A':
+-						siscanf(escapeseq,"[%dA", &parameter);
++						sscanf(escapeseq,"[%dA", &parameter);
+ 						consoleY =  (consoleY - parameter) < 0 ? 0 : consoleY - parameter;
+ 						escaping = false;
+ 						break;
+ 					case 'B':
+-						siscanf(escapeseq,"[%dB", &parameter);
++						sscanf(escapeseq,"[%dB", &parameter);
+ 						consoleY =  (consoleY + parameter) > CONSOLE_HEIGHT - 1 ? CONSOLE_HEIGHT - 1 : consoleY + parameter;
+ 						escaping = false;
+ 						break;
+ 					case 'C':
+-						siscanf(escapeseq,"[%dC", &parameter);
++						sscanf(escapeseq,"[%dC", &parameter);
+ 						consoleX =  (consoleX + parameter) > CONSOLE_WIDTH - 1 ? CONSOLE_WIDTH - 1 : consoleX + parameter;
+ 						escaping = false;
+ 						break;
+ 					case 'D':
+-						siscanf(escapeseq,"[%dC", &parameter);
++						sscanf(escapeseq,"[%dC", &parameter);
+ 						consoleX =  (consoleX - parameter) < 0 ? 0 : consoleX - parameter;
+ 						escaping = false;
+ 						break;
+@@ -175,27 +180,10 @@ ssize_t con_write(struct _reent *r,void *fileStruct ,const char *ptr,size_t len)
+ }
+ 
+ 
+-const devoptab_t dotab_stdout = {
+-	"con",
+-	0,
+-	con_open,
+-	con_close,
+-	con_write,
+-	con_read,
+-	NULL,
+-	NULL
+-};
+-
+-const devoptab_t dotab_stderr = {
+-	"con",
+-	0,
+-	con_open,
+-	con_close,
+-	con_write,
+-	con_read,
+-	NULL,
+-	NULL
+-};
++/* Give the output of write() to the console. */
++static ssize_t con_hook(const char *ptr, size_t len) {
++	return con_write(NULL, NULL, ptr, len);
++}
+ 
+ 
+ //---------------------------------------------------------------------------------
+@@ -239,10 +227,10 @@ void consoleInit(	int charBase, int mapBase, int background,
+ 	consoleMap = mapBase;
+ 	consolePalette = palette;
+ 
+-	devoptab_list[STD_OUT] = &dotab_stdout;
+-	devoptab_list[STD_ERR] = &dotab_stderr;
+-	setvbuf(stderr, NULL , _IONBF, 0);
+-	setvbuf(stdout, NULL , _IONBF, 0);
++	__gba_stdout_hook = con_hook;
++	/* Keep the stdio buffers of picolibc: without them, each character
++	 * comes in its own write(), and con_write() cannot see an escape
++	 * sequence. */
+ 	consoleCls();
+ 	consoleInitialised = true;
+ 
+diff --git a/src/mappy_print.c b/src/mappy_print.c
+index dbce36e..27a6fe0 100644
+--- a/src/mappy_print.c
++++ b/src/mappy_print.c
+@@ -38,14 +38,14 @@ static void dprint(const char *sz)
+ //---------------------------------------------------------------------------------
+ {
+ 	asm volatile(
+-	"mov r2, %0\n"
++	"movs r2, %0\n"
+ 	"ldr r0, =0xc0ded00d\n"
+-	"mov r1, #0\n"
+-	"and r0, r0, r0\n"
++	"movs r1, #0\n"
++	"ands r0, r0\n"
+ 	:
+ 	:
+ 	"r" (sz) :
+-	"r0", "r1", "r2");
++	"r0", "r1", "r2", "cc");
+ }
+ 
+ 

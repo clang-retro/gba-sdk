@@ -34,6 +34,7 @@ When the frames run out, the status is 124.
 | `examples/hello.c` | The text console and `printf`; the test checks pixels of the screenshot. |
 | `examples/mode3.c` | Mode 3 graphics and the keypad (the runner presses A); the test checks pixels. |
 | `examples/cxx26.cpp` | C++26 with libc++: ranges, `std::format`, coroutines, exceptions, RTTI. |
+| `examples/libgba-demo.c` | devkitPro libgba: interrupts, console, keys, BIOS calls (with `CFG_LIBGBA`); the test checks pixels. |
 | `tests/bench.c` | The speed of `memcpy` and `memset` (no pass or fail). |
 | `gbafix.py` | The header fields, the logo from a file, the checksum, the padding. |
 
