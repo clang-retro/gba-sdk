@@ -24,6 +24,15 @@ python3 armv4t-gba/share/gba-sdk/gbafix.py hello.elf -o hello.gba -t HELLO
 mgba hello.gba
 ```
 
+To start a CMake project, use the [CMake template](https://github.com/clang-retro/cmake-template):
+
+```sh
+cmake -B build -DCLANG_RETRO_TARGET=gba
+cmake --build build
+```
+
+Refer to [Start a CMake project](docs/cmake.md).
+
 ## Documentation
 
 - [Using the SDK](docs/using.md)
